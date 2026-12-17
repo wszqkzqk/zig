@@ -1236,6 +1236,30 @@ fn generateSystemDefines(comp: *Compilation, w: *Io.Writer) !void {
                 try define(w, "__VX__");
             }
         },
+        .loongarch32, .loongarch64 => {
+            try define(w, "__loongarch__");
+            if (target.cpu.arch == .loongarch64) {
+                try define(w, "__loongarch64");
+                try define(w, "__loongarch_lp64");
+            } else {
+                try define(w, "__loongarch32");
+                try define(w, "__loongarch_ilp32");
+            }
+            try w.print("#define __loongarch_grlen {d}\n", .{ptr_width});
+            const frlen: u8 = if (target.cpu.arch == .loongarch64) 64 else 0;
+            try w.print("#define __loongarch_frlen {d}\n", .{frlen});
+            switch (target.abi) {
+                .gnusf, .muslsf => try define(w, "__loongarch_soft_float"),
+                .gnuf32, .muslf32 => {
+                    try define(w, "__loongarch_hard_float");
+                    try define(w, "__loongarch_single_float");
+                },
+                else => {
+                    try define(w, "__loongarch_hard_float");
+                    try define(w, "__loongarch_double_float");
+                },
+            }
+        },
         .riscv32, .riscv32be, .riscv64, .riscv64be => {
             try define(w, "__riscv");
             try w.print("#define __riscv_xlen {d}\n", .{ptr_width});
